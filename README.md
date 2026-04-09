@@ -127,4 +127,4 @@ Finnish spelling is already nearly phonetic — it needs a simpler, more faithfu
 
 ## License
 
-MIT — Tuomas A. Soinne / Cupcake Labs Oy Ltd.
+MIT
