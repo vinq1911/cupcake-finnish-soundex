@@ -76,11 +76,34 @@ Converts foreign spellings to Finnish phonetic equivalents:
 | å | o | Ålander → olander |
 | c (before e/i/y) | s | Celsius → selsius |
 | c (elsewhere) | k | Canada → kanata |
-| sh, sch | s | |
+| sh, sch | s | Schumacher → sumaker |
+| ß | ss | Straße → strasse |
 | ch | k | |
 | ph | f | |
 | th | t | |
 | ck | kk | |
+
+**European diacritical letters** are normalized to their Finnish equivalents:
+
+| Letter(s) | Finnish | Origin |
+|-----------|---------|--------|
+| ü | y | German (ü ≈ Finnish y) |
+| ø | ö | Danish/Norwegian |
+| à, á, â, ã | a | French/Spanish/Portuguese |
+| è, é, ê, ë | e | French |
+| ì, í, î, ï | i | French/Italian |
+| ò, ó, ô, õ | o | French/Spanish/Portuguese |
+| ù, ú, û | u | French/Italian |
+| ç, ş | s | French/Turkish |
+| ñ | n | Spanish |
+| ð, þ, đ | t | Icelandic/Croatian |
+| š, č, ć, ś | s | Czech/Polish/Croatian |
+| ž, ź, ż | ts | Czech/Polish |
+| ř | r | Czech |
+| ł | l | Polish |
+| ą | a | Polish |
+| ę | e | Polish |
+| ğ | k | Turkish |
 
 Finnish letters **d**, **f**, and **v** are preserved (they exist in modern Finnish).
 Double letters are preserved (vowel/consonant length is phonemic).

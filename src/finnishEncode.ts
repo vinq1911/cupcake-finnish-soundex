@@ -9,106 +9,101 @@
 
 export type FinnishCode = [strict: string, relaxed: string];
 
-// Vowel codes — each Finnish vowel gets a distinct symbol
-const vowelCode: Record<string, string> = {
-  a: 'A',
-  e: 'E',
-  i: 'I',
-  o: 'O',
-  u: 'U',
-  ä: 'Ä',
-  ö: 'Ö',
-  y: 'Y',
-};
+// Char code → phonetic code lookup (single characters)
+// Using a flat array indexed by char code for O(1) lookup
+const codeTable: (string | undefined)[] = [];
 
-// Consonant codes — grouped by acoustic similarity
-const consonantCode: Record<string, string> = {
-  p: 'P',
-  t: 'T',
-  k: 'K',
-  d: 'T',  // weak t in Finnish
-  f: 'V',  // groups with v (both labiodental)
-  v: 'V',
-  s: 'S',
-  h: 'H',
-  j: 'J',
-  l: 'L',
-  r: 'R',
-  m: 'M',
-  n: 'N',
-};
+// Vowels
+codeTable[97] = 'A';   // a
+codeTable[101] = 'E';  // e
+codeTable[105] = 'I';  // i
+codeTable[111] = 'O';  // o
+codeTable[117] = 'U';  // u
+codeTable[228] = 'Ä';  // ä
+codeTable[246] = 'Ö';  // ö
+codeTable[121] = 'Y';  // y
 
-const vowelSet = new Set(Object.keys(vowelCode));
+// Consonants
+codeTable[112] = 'P';  // p
+codeTable[116] = 'T';  // t
+codeTable[107] = 'K';  // k
+codeTable[100] = 'T';  // d → T
+codeTable[102] = 'V';  // f → V
+codeTable[118] = 'V';  // v
+codeTable[115] = 'S';  // s
+codeTable[104] = 'H';  // h
+codeTable[106] = 'J';  // j
+codeTable[108] = 'L';  // l
+codeTable[114] = 'R';  // r
+codeTable[109] = 'M';  // m
+codeTable[110] = 'N';  // n
+
+const N_CODE = 110; // 'n'
+const K_CODE = 107; // 'k'
+const G_CODE = 103; // 'g'
+const NK = 'NK';
 
 export function finnishEncode(normalized: string): FinnishCode {
-  const chars = [...normalized.toLowerCase()];
-  const strictParts: string[] = [];
-  const relaxedParts: string[] = [];
+  const len = normalized.length;
+  if (len === 0) return ['', ''];
+
+  let strict = '';
+  let relaxed = '';
   let lastStrictCode = '';
   let lastRelaxedCode = '';
   let i = 0;
 
-  while (i < chars.length) {
-    const ch = chars[i];
-    const next = chars[i + 1];
-    let code: string | undefined;
-    let isGeminate = false;
+  while (i < len) {
+    const charCode = normalized.charCodeAt(i);
 
-    // Check for nk/ng → NK (velar nasal)
-    if (ch === 'n' && (next === 'k' || next === 'g')) {
-      code = 'NK';
-      // nk/ng is a digraph, advance past both chars
-      pushCode(strictParts, relaxedParts, code, code, false, lastStrictCode, lastRelaxedCode);
-      lastStrictCode = code;
-      lastRelaxedCode = code;
-      i += 2;
-      continue;
+    // Check for nk/ng → NK (velar nasal digraph)
+    if (charCode === N_CODE && i + 1 < len) {
+      const nextCode = normalized.charCodeAt(i + 1);
+      if (nextCode === K_CODE || nextCode === G_CODE) {
+        if (NK !== lastStrictCode) {
+          strict += NK;
+        }
+        lastStrictCode = NK;
+        if (NK !== lastRelaxedCode) {
+          relaxed += NK;
+        }
+        lastRelaxedCode = NK;
+        i += 2;
+        continue;
+      }
     }
 
-    // Check for geminate (same letter doubled)
-    if (next === ch) {
-      isGeminate = true;
-    }
-
-    if (vowelSet.has(ch)) {
-      code = vowelCode[ch];
-    } else if (ch in consonantCode) {
-      code = consonantCode[ch];
-    } else {
-      // Unknown character (hyphen, etc.) — skip, reset adjacency
+    const code = charCode < codeTable.length ? codeTable[charCode] : undefined;
+    if (code === undefined) {
+      // Unknown character — reset adjacency
       lastStrictCode = '';
       lastRelaxedCode = '';
       i++;
       continue;
     }
 
-    if (isGeminate) {
-      // Strict: doubled code (KK, AA, etc.)
-      // Relaxed: single code (K, A, etc.)
-      // For strict: push code twice, but check if first is adjacent-same-code collapse
-      const strictCode = code + code;
-      const relaxedCode = code;
+    // Check for geminate (same character doubled)
+    if (i + 1 < len && normalized.charCodeAt(i + 1) === charCode) {
+      // Strict: always emit doubled code
+      strict += code + code;
+      lastStrictCode = code;
 
-      // In strict mode: always emit the double (no collapse)
-      strictParts.push(strictCode);
-      lastStrictCode = code; // last "unit" is the second half
-
-      // In relaxed mode: collapse if same as last
-      if (relaxedCode !== lastRelaxedCode) {
-        relaxedParts.push(relaxedCode);
+      // Relaxed: collapse if same as last
+      if (code !== lastRelaxedCode) {
+        relaxed += code;
       }
-      lastRelaxedCode = relaxedCode;
+      lastRelaxedCode = code;
 
-      i += 2; // skip the doubled char
+      i += 2;
     } else {
       // Single char: collapse adjacent same codes from different source letters
       if (code !== lastStrictCode) {
-        strictParts.push(code);
+        strict += code;
       }
       lastStrictCode = code;
 
       if (code !== lastRelaxedCode) {
-        relaxedParts.push(code);
+        relaxed += code;
       }
       lastRelaxedCode = code;
 
@@ -116,22 +111,5 @@ export function finnishEncode(normalized: string): FinnishCode {
     }
   }
 
-  return [strictParts.join(''), relaxedParts.join('')];
-}
-
-function pushCode(
-  strictParts: string[],
-  relaxedParts: string[],
-  strictCode: string,
-  relaxedCode: string,
-  _isGeminate: boolean,
-  lastStrict: string,
-  lastRelaxed: string,
-) {
-  if (strictCode !== lastStrict) {
-    strictParts.push(strictCode);
-  }
-  if (relaxedCode !== lastRelaxed) {
-    relaxedParts.push(relaxedCode);
-  }
+  return [strict, relaxed];
 }
