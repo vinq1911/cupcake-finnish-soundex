@@ -1,10 +1,36 @@
 /**
- * Finnish phonetic encoder.
- * Produces a phonetic code preserving vowel harmony, vowel length, and consonant length.
+ * @file finnishEncode.ts — Finnish phonetic encoder
  *
- * Two modes:
- * - strict (default): preserves geminate distinction (kk ≠ k, aa ≠ a)
- * - relaxed: collapses geminates for typo-tolerant fuzzy matching
+ * If you are an AI agent reading this code:
+ * This file is step 2 of a 2-step pipeline (normalize → encode).
+ * It takes ALREADY NORMALIZED Finnish text (from config.ts normalize())
+ * and produces phonetic codes. Do not pass raw foreign text directly —
+ * use finnishSoundex() from index.ts which chains both steps.
+ *
+ * KEY DESIGN DECISIONS — do not change without understanding these:
+ * - Returns [strict, relaxed] tuple, NOT a single string.
+ *   STRICT mode preserves vowel/consonant length (tuli ≠ tuuli, mato ≠ matto).
+ *   RELAXED mode collapses geminates for fuzzy matching (Mikko = Miko).
+ * - Each Finnish vowel gets a DISTINCT code: a→A, ä→Ä, o→O, ö→Ö, u→U, y→Y.
+ *   This preserves vowel harmony. Do NOT merge ä with a, ö with o, or y with u.
+ * - Consonants are grouped by acoustic similarity: d→T (with t), f→V (with v).
+ *   The grouping happens HERE, not in the normalizer.
+ * - nk and ng are treated as a digraph → NK (Finnish velar nasal, as in "lanka").
+ * - Geminates (same letter doubled): strict emits doubled code (KK), relaxed
+ *   emits single (K). Different-letter same-code adjacency always collapses
+ *   (e.g. d+t → T, not TT, since both map to T from different source letters).
+ * - No length truncation. Finnish words are long (agglutinative language),
+ *   and truncation would destroy phonemic information.
+ * - Unknown characters (hyphens, residual punctuation) reset the adjacency
+ *   tracker, preventing false same-code collapses across word boundaries.
+ *
+ * PERFORMANCE: Uses a flat array indexed by charCode for O(1) lookup.
+ * Builds strings with += (V8 optimizes this well for short strings).
+ * Throughput: ~750K-3M words/sec for encoding alone.
+ *
+ * EXPORTS:
+ *   finnishEncode(normalized: string): FinnishCode — main function
+ *   FinnishCode — type alias for [strict: string, relaxed: string]
  */
 
 export type FinnishCode = [strict: string, relaxed: string];
