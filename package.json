@@ -4,7 +4,9 @@
   "description": "Finnish Soundex/Metaphone Module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
@@ -22,6 +24,6 @@
   "homepage": "https://github.com/vinq1911/cupcake-finnish-soundex#readme",
   "devDependencies": {
     "typescript": "^5.4.0",
-    "vitest": "^3.1.0"
+    "vitest": "^5.1.2"
   }
 }
